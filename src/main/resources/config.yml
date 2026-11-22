@@ -1,0 +1,124 @@
+# ==========================================================
+#  rakUI v1.0 - config.yml
+# ==========================================================
+
+# Bahasa pesan ada di bagian "messages" di bawah (semua bisa diedit).
+# Warna: &a &b ... dan hex &#RRGGBB
+
+editor:
+  enabled: true
+  # Port web editor (buka di browser HP). Pastikan port ini terbuka di hosting.
+  port: 8080
+  # IP / domain server yang bisa dijangkau dari HP kamu (dipakai untuk membuat link /ri editor)
+  public-host: "localhost"
+  # Token dari /ri editor kedaluwarsa setelah N menit
+  token-expire-minutes: 30
+  # Setelah Publish, otomatis reload + build pack + kirim ke pemain
+  auto-reload: true
+  # Batas ukuran upload PNG (KB)
+  max-png-kb: 2048
+
+resource-pack:
+  enabled: true
+  # Paksa pemain memakai pack
+  require: true
+  # Kirim pack otomatis saat pemain join
+  send-on-join: true
+  prompt: "&arakUI membutuhkan resource pack untuk menampilkan UI."
+  # Host publik pack (IP/domain server yang bisa dijangkau pemain)
+  host: "localhost"
+  # Port HTTP internal untuk hosting pack (harus terbuka di hosting)
+  port: 8081
+  # Jika diisi, pack TIDAK di-host internal; pakai URL ini (upload manual pack/rakUI-pack.zip ke sana)
+  external-url: ""
+
+cursor:
+  # Kecepatan kursor mengikuti kamera (1.0 = normal)
+  sensitivity: 1.0
+  # Jarak UI dari mata pemain (blok), 1.0 - 2.8
+  ui-distance: 2.2
+  # Lebar kanvas UI di dunia (blok)
+  ui-width: 3.2
+  # Ukuran gambar kursor (blok)
+  cursor-size: 0.12
+  # Sneak (Shift) menutup UI
+  close-on-sneak: true
+  # Ubah ke true kalau elemen type "item" tampak terbalik
+  flip-items: false
+
+sounds:
+  # Nama sound (contoh: ui.button.click atau ENTITY_EXPERIENCE_ORB_PICKUP). Kosong = mati.
+  click: "ui.button.click"
+  hover: ""
+
+integrations:
+  vault: true
+  placeholderapi: true
+  floodgate: true
+  # Bedrock: buka ulang form setelah tombol ditekan
+  bedrock-reopen-after-click: false
+
+security:
+  # Izinkan aksi "console:" di file UI. Matikan kalau editor dipakai orang yang tidak dipercaya.
+  allow-console-actions: true
+
+debug: false
+
+messages:
+  prefix: "&8[&brakUI&8] &7"
+  no-permission: "&cKamu tidak punya izin untuk itu."
+  no-ui-perm: "&cKamu tidak punya izin membuka UI &f{ui}&c (rakui.open.{ui})."
+  player-only: "&cPerintah ini harus dipakai dari dalam game atau sebutkan nama pemain."
+  player-not-found: "&cPemain &f{player} &ctidak ditemukan / tidak online."
+  ui-not-found: "&cUI &f{ui} &ctidak ada. Cek /ri list atau file di folder code/."
+  open-fail: "&cGagal membuka UI &f{ui}&c. Lihat console untuk detail."
+  opened: "&aMembuka UI &f{ui}&a."
+  opened-other: "&aMembuka UI &f{ui} &auntuk &f{player}&a."
+  closed: "&aUI ditutup untuk &f{player}&a."
+  reload-start: "&7Memuat ulang ({scope})..."
+  reload-done: "&aReload selesai: &f{ui} &aUI, &f{png} &apng, &f{issues} &amasalah &7({ms} ms)"
+  reload-fail: "&cReload gagal: {error}"
+  pack-building: "&7Membangun resource pack..."
+  pack-done: "&aPack dibuat. SHA-1: &f{sha1} &7({textures} texture)"
+  pack-fail: "&cPack gagal: {error}"
+  pack-sent: "&aPack dikirim ke &f{count} &apemain."
+  pack-info-line: "&7{key}: &f{value}"
+  editor-link: "&aLink editor (berlaku {minutes} menit, jangan dibagikan):"
+  editor-disabled: "&cWeb editor mati atau gagal start. Cek editor.enabled / port di config.yml."
+  var-set: "&aVariabel &f{name} &a({who}) = &f{value}"
+  var-get: "&7{name} ({who}) = &f{value}"
+  var-reset: "&aVariabel &f{name} &a({who}) direset."
+  var-bad-name: "&cNama variabel hanya boleh huruf, angka, _ dan - (maks 40)."
+  validate-ok: "&aSemua {count} UI valid."
+  validate-issue: "&e{issue}"
+  validate-total: "&c{count} masalah ditemukan."
+  platform: "&f{player} &7memakai &f{platform}&7."
+  debug-on: "&aDebug aktif."
+  debug-off: "&7Debug mati."
+  version: "&7rakUI versi &f{version}"
+  unknown-sub: "&cSub-perintah &f{sub} &ctidak dikenal. Coba /ri help"
+  list-header: "&7UI tersedia ({count}):"
+  list-entry: " &8- &f{ui}"
+  info: "&7UI &f{ui} &8| &7judul: &f{title} &8| &7elemen: &f{elements} &8| &7tombol: &f{buttons} &8| &7list: &f{lists} &8| &7texture: &f{textures} &8| &7bedrock: &f{bedrock}"
+  usage-open: "&cPakai: /ri open <ui> [pemain]"
+  usage-info: "&cPakai: /ri info <ui>"
+  usage-reload: "&cPakai: /ri reload [all|png|code|pack]"
+  usage-pack: "&cPakai: /ri pack build | send [pemain] | info"
+  usage-var: "&cPakai: /ri var set <pemain|global> <nama> <nilai> | get <pemain|global> <nama> | reset <pemain|global> <nama>"
+  money-fail: "&cUangmu tidak cukup atau Vault tidak aktif."
+  bedrock-empty: "&cUI {ui} tidak punya tombol untuk ditampilkan di Bedrock."
+  bedrock-fail: "&cGagal menampilkan form Bedrock untuk UI {ui}."
+  help:
+    - "&b&lrakUI &7- perintah (/ri atau /rakui)"
+    - "&f/ri open <ui> [pemain] &7- buka UI"
+    - "&f/ri close [pemain] &7- tutup UI"
+    - "&f/ri list &7- daftar UI"
+    - "&f/ri info <ui> &7- info UI"
+    - "&f/ri reload [all|png|code|pack] &7- scan, generate pack, kirim"
+    - "&f/ri editor &7- link web editor"
+    - "&f/ri pack build|send [pemain]|info &7- kelola resource pack"
+    - "&f/ri validate [ui] &7- cek error file UI (dengan nomor baris)"
+    - "&f/ri var set|get|reset ... &7- variabel"
+    - "&f/ri platform [pemain] &7- Java / Bedrock"
+    - "&f/ri debug &7- toggle debug"
+    - "&f/ri version"

@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>rakUI Editor</title>
+<style>
+:root{--bg:#f3f5f9;--panel:#ffffff;--ink:#16202e;--mute:#5b6b80;--line:#d5dbe6;--acc:#2f6fed;--acc2:#e8efff;--ok:#1f9d55;--bad:#d64545;--warn:#c98a00;--cv:#c9d2e0;--chip:#eef2f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141c;--panel:#18202c;--ink:#e8edf5;--mute:#93a3b8;--line:#2b3647;--acc:#5b94ff;--acc2:#1f2d49;--ok:#38c172;--bad:#ff6b6b;--warn:#e6b422;--cv:#232c3a;--chip:#222c3b}}
+:root[data-theme="dark"]{--bg:#0f141c;--panel:#18202c;--ink:#e8edf5;--mute:#93a3b8;--line:#2b3647;--acc:#5b94ff;--acc2:#1f2d49;--ok:#38c172;--bad:#ff6b6b;--warn:#e6b422;--cv:#232c3a;--chip:#222c3b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{display:flex;flex-direction:column;min-height:100dvh}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+.top{display:flex;gap:6px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.top .grow{flex:1;min-width:120px}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:600}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.bad{color:var(--bad)}
+.btn.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+.btn[disabled]{opacity:.4}
+.main{flex:1;display:flex;flex-direction:column;min-height:0}
+.stage{padding:8px 10px 0}
+.cvwrap{position:relative;width:100%;aspect-ratio:16/9;background:var(--cv);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.cvtools{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.cvtools .btn{min-height:40px;padding:0 12px}
+.status{font-size:12px;color:var(--mute);padding:4px 12px;display:flex;justify-content:space-between}
+.sheet{flex:1;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;display:flex;flex-direction:column;min-height:260px}
+.tabs{display:flex;gap:6px;padding:10px;overflow-x:auto}
+.tabs .btn{flex:1;white-space:nowrap}
+.body{padding:4px 12px 90px;overflow-y:auto;flex:1}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.row label{flex:0 0 100%;font-size:13px;color:var(--mute)}
+.row input[type=text],.row input[type=number],.row select,.row textarea{flex:1;min-width:0;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.row input[type=color]{min-height:44px;width:60px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.row input[type=checkbox]{width:26px;height:26px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.add-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.elist .item{display:flex;align-items:center;gap:6px;padding:6px;border:1px solid var(--line);border-radius:12px;margin:6px 0;background:var(--bg)}
+.elist .item.sel{border-color:var(--acc);background:var(--acc2)}
+.elist .item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 4px;cursor:pointer}
+.elist .item .btn{min-height:38px;min-width:38px;padding:0 8px}
+.card{border:1px solid var(--line);border-radius:14px;padding:8px;margin:8px 0;background:var(--bg)}
+.card.if{border-left:5px solid var(--acc)}
+.card .hd{display:flex;gap:6px;align-items:center}
+.card .hd select{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 8px}
+.card .hd .btn{min-height:38px;min-width:38px;padding:0 8px}
+.sec{font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.nest{margin-left:8px;padding-left:8px;border-left:2px dashed var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.log{background:#0b0f16;color:#c8e1ff;font:13px/1.4 ui-monospace,Menlo,monospace;border-radius:12px;padding:8px;min-height:80px;max-height:180px;overflow:auto;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111c;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;max-width:90vw;backdrop-filter:blur(6px)}
+.toast.err{background:#b3261ecc}
+.hint{font-size:12px;color:var(--mute);margin:4px 0}
+.issue{font-size:13px;margin:2px 0}
+.issue.e{color:var(--bad)}.issue.w{color:var(--warn)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs .t{width:76px;text-align:center;font-size:11px;color:var(--mute);overflow:hidden}
+.thumbs img{width:76px;height:50px;object-fit:contain;background:var(--cv);border-radius:8px;border:1px solid var(--line)}
+@media (min-width:900px){
+  .main{flex-direction:row}
+  .stage{flex:1.5;padding:12px}
+  .sheet{flex:1;border-radius:0;border-top:0;border-left:1px solid var(--line);min-width:380px;max-width:560px}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <select id="uiSel" class="btn grow" aria-label="Pilih UI"></select>
+  <button class="btn" id="bNew" title="UI baru">＋</button>
+  <button class="btn" id="bUndo" title="Undo">↶</button>
+  <button class="btn" id="bRedo" title="Redo">↷</button>
+  <button class="btn" id="bPrev" title="Pratinjau">▶ Preview</button>
+  <button class="btn" id="bTheme" title="Mode gelap">◐</button>
+  <button class="btn pri" id="bPub">Publish</button>
+</div>
+<div class="main">
+  <div class="stage">
+    <div class="cvwrap" id="cvwrap">
+      <canvas id="cv"></canvas>
+    </div>
+    <div class="cvtools">
+      <button class="btn" id="bMode" style="display:none">Klik: Kiri</button>
+      <button class="btn" id="bSnap" title="Snap grid">▦ Snap</button>
+      <button class="btn" id="bFit" title="Reset zoom">⤢ Zoom</button>
+    </div>
+    <div class="status"><span id="stL">-</span><span id="stR">-</span></div>
+  </div>
+  <div class="sheet">
+    <div class="tabs" id="tabs"></div>
+    <div class="body" id="body"></div>
+  </div>
+</div>
+<div id="toastBox"></div>
+<script>
+'use strict';
+// ===== util =====
+const $ = s => document.querySelector(s);
+function h(tag, a, ...kids) {
+  const e = document.createElement(tag);
+  if (a) for (const k in a) {
+    const v = a[k];
+    if (k === 'class') e.className = v;
+    else if (k === 'on') { for (const ev in v) e.addEventListener(ev, v[ev]); }
+    else if (k === 'value') e.value = v;
+    else if (k === 'checked') e.checked = !!v;
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return e;
+}
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } }
+function toast(msg, err) {
+  const t = h('div', { class: 'toast' + (err ? ' err' : '') }, msg);
+  $('#toastBox').append(t);
+  setTimeout(() => t.remove(), err ? 5000 : 2200);
+}
+const TOKEN = (() => {
+  const t = new URLSearchParams(location.search).get('t');
+  try { if (t) sessionStorage.setItem('rakui_t', t); return t || sessionStorage.getItem('rakui_t') || ''; } catch (e) { return t || ''; }
+})();
+async function api(path, opt) {
+  opt = opt || {};
+  opt.headers = Object.assign({ 'X-Token': TOKEN }, opt.headers || {});
+  const r = await fetch(path, opt);
+  let j = null;
+  const ct = r.headers.get('content-type') || '';
+  if (ct.includes('json')) j = await r.json(); else if (!ct.startsWith('image')) j = { ok: r.ok, error: await r.text() };
+  return { r, j };
+}
+const CW = 1600, CH = 900;
+const NUMK = ['x', 'y', 'w', 'h', 'z', 'text-size', 'frame-ticks', 'rows', 'row-h'];
+
+// ===== state =====
+let uiList = [], pngs = [], caps = {};
+let ui = blankUi('baru');
+let sel = -1, tab = 'elems', trig = 'left';
+let hist = [], hi = -1;
+let preview = false, rightMode = false, snap = 5, simCond = true;
+const view = { z: 1, x: 0, y: 0 };
+const imgCache = {};
+let dirty = false, saveTimer = null;
+
+function blankUi(name) { return { name, title: name, bedrock: { type: 'simple' }, on: {}, elements: [] }; }
+function normalize(o) {
+  o = o && typeof o === 'object' ? o : {};
+  if (!Array.isArray(o.elements)) o.elements = [];
+  if (!o.on || typeof o.on !== 'object') o.on = {};
+  if (!o.bedrock || typeof o.bedrock !== 'object') o.bedrock = { type: 'simple' };
+  if (o.title == null) o.title = o.name || '';
+  o.elements.forEach((e, i) => { if (!e.on || typeof e.on !== 'object' || Array.isArray(e.on)) e.on = {}; if (e.z == null) e.z = i; });
+  return o;
+}
+function curEl() { return sel >= 0 ? ui.elements[sel] : null; }
+
+// ===== history / autosave =====
+function snapshot() { return JSON.stringify(ui); }
+function commit() {
+  const s = snapshot();
+  if (hist[hi] === s) return;
+  hist = hist.slice(0, hi + 1); hist.push(s);
+  if (hist.length > 100) hist.shift();
+  hi = hist.length - 1;
+  markDirty(); updTools(); draw();
+}
+function undo() { if (hi > 0) { hi--; restore(); } }
+function redo() { if (hi < hist.length - 1) { hi++; restore(); } }
+function restore() {
+  ui = JSON.parse(hist[hi]);
+  if (sel >= ui.elements.length) sel = -1;
+  markDirty(); renderAll();
+}
+function markDirty() {
+  dirty = true; $('#stR').textContent = 'belum disimpan…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { lsSet('rakui:draft:' + ui.name, snapshot()); $('#stR').textContent = 'draft tersimpan'; }, 700);
+}
+function updTools() { $('#bUndo').disabled = hi <= 0; $('#bRedo').disabled = hi >= hist.length - 1; }
+
+// ===== gambar =====
+function loadImg(name) {
+  if (!name || imgCache[name] !== undefined) return;
+  imgCache[name] = null;
+  fetch('/png/' + encodeURIComponent(name) + '.png', { headers: { 'X-Token': TOKEN } })
+    .then(r => r.ok ? r.blob() : Promise.reject())
+    .then(b => { const im = new Image(); im.onload = () => { imgCache[name] = im; draw(); }; im.src = URL.createObjectURL(b); })
+    .catch(() => { imgCache[name] = false; });
+}
+function pngInfo(name) { return pngs.find(p => p.name === name); }
+
+// ===== kode warna Minecraft =====
+const MC = { 0: '#000000', 1: '#0000aa', 2: '#00aa00', 3: '#00aaaa', 4: '#aa0000', 5: '#aa00aa', 6: '#ffaa00', 7: '#aaaaaa', 8: '#555555', 9: '#5555ff', a: '#55ff55', b: '#55ffff', c: '#ff5555', d: '#ff55ff', e: '#ffff55', f: '#ffffff' };
+function mcSegs(s) {
+  const out = []; let col = '#ffffff', bold = false, buf = '';
+  const flush = () => { if (buf) { out.push({ t: buf, c: col, b: bold }); buf = ''; } };
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '&' && i + 1 < s.length) {
+      const n = s[i + 1].toLowerCase();
+      if (n === '#' && /^[0-9a-f]{6}$/i.test(s.substr(i + 2, 6))) { flush(); col = '#' + s.substr(i + 2, 6); i += 7; continue; }
+      if (MC[n]) { flush(); col = MC[n]; bold = false; i++; continue; }
+      if (n === 'l') { flush(); bold = true; i++; continue; }
+      if (n === 'r') { flush(); col = '#ffffff'; bold = false; i++; continue; }
+      if ('kmno'.includes(n)) { i++; continue; }
+    }
+    buf += s[i];
+  }
+  flush(); return out;
+}
+function drawMC(ctx, text, cx, cy, px) {
+  const segs = mcSegs(String(text));
+  let total = 0;
+  segs.forEach(g => { ctx.font = (g.b ? 'bold ' : '') + px + 'px system-ui,sans-serif'; g.w = ctx.measureText(g.t).width; total += g.w; });
+  let x = cx - total / 2;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  segs.forEach(g => {
+    ctx.font = (g.b ? 'bold ' : '') + px + 'px system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(g.t, x + px * 0.06, cy + px * 0.06);
+    ctx.fillStyle = g.c; ctx.fillText(g.t, x, cy); x += g.w;
+  });
+  return total;
+}
+
+// ===== canvas =====
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let cw = 800, ch = 450, dpr = 1;
+function resize() {
+  const r = $('#cvwrap').getBoundingClientRect();
+  dpr = window.devicePixelRatio || 1; cw = r.width; ch = r.height;
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  draw();
+}
+const base = () => cw / CW;
+const w2sx = x => x * base() * view.z + view.x, w2sy = y => y * base() * view.z + view.y;
+const s2wx = x => (x - view.x) / (base() * view.z), s2wy = y => (y - view.y) / (base() * view.z);
+function fitView() { view.z = 1; view.x = 0; view.y = 0; draw(); }
+function clampView() {
+  const mx = cw * view.z, my = ch * view.z;
+  view.x = Math.min(cw * 0.5, Math.max(cw * 0.5 - mx, view.x));
+  view.y = Math.min(ch * 0.5, Math.max(ch * 0.5 - my, view.y));
+}
+const sortedEls = () => ui.elements.map((e, i) => ({ e, i })).sort((a, b) => (a.e.z - b.e.z) || (a.i - b.i));
+
+function elBox(e) {
+  let w = Number(e.w) || 100, hh = Number(e.h) || 100;
+  if (e.type === 'text') {
+    const px = 40 * (Number(e['text-size']) || 1);
+    ctx.font = px + 'px system-ui'; // estimasi lebar
+    const plain = mcSegs(String(e.text || 'Teks')).map(s => s.t).join('');
+    w = Math.max(40, plain.length * px * 0.55); hh = px * 1.2;
+  }
+  if (e.type === 'item') { w = Number(e.w) || 100; hh = Number(e.h) || 100; }
+  return { x: Number(e.x) || 0, y: Number(e.y) || 0, w, h: hh };
+}
+function imgFor(e, state) {
+  let n = e.image;
+  if (Array.isArray(e.frames) && e.frames.length) n = e.frames[Math.floor(Date.now() / (100 * (Number(e['frame-ticks']) || 4))) % e.frames.length];
+  if (preview && e.type === 'button') { if (state === 'click' && e.click) n = e.click; else if (state === 'hover' && e.hover) n = e.hover; }
+  return n;
+}
+function drawImgOrPlaceholder(b, name, label) {
+  const x = w2sx(b.x - b.w / 2), y = w2sy(b.y - b.h / 2), w = b.w * base() * view.z, hh = b.h * base() * view.z;
+  const im = name ? imgCache[name] : null;
+  if (name && imgCache[name] === undefined) loadImg(name);
+  if (im) ctx.drawImage(im, x, y, w, hh);
+  else {
+    ctx.fillStyle = 'rgba(90,120,170,.35)'; ctx.fillRect(x, y, w, hh);
+    ctx.strokeStyle = 'rgba(90,120,170,.8)'; ctx.strokeRect(x, y, w, hh);
+    if (label) { ctx.fillStyle = '#9db4d6'; ctx.font = Math.max(10, hh * 0.25) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x + w / 2, y + hh / 2); }
+  }
+}
+let hoverIdx = -1, pressIdx = -1, curW = { x: 800, y: 450 };
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  // kanvas 16:9
+  ctx.fillStyle = 'rgba(20,28,44,.92)';
+  ctx.fillRect(w2sx(0), w2sy(0), CW * base() * view.z, CH * base() * view.z);
+  ctx.strokeStyle = 'rgba(120,150,200,.6)'; ctx.lineWidth = 1;
+  ctx.strokeRect(w2sx(0), w2sy(0), CW * base() * view.z, CH * base() * view.z);
+  const k = base() * view.z;
+  for (const { e, i } of sortedEls()) {
+    const b = elBox(e);
+    const state = preview ? (pressIdx === i ? 'click' : hoverIdx === i ? 'hover' : 'n') : 'n';
+    if (e.type === 'image') drawImgOrPlaceholder(b, imgFor(e, state), e.id);
+    else if (e.type === 'button') {
+      drawImgOrPlaceholder(b, imgFor(e, state), e.id);
+      if (e.text) drawMC(ctx, e.text, w2sx(b.x), w2sy(b.y), 40 * (Number(e['text-size']) || 1) * k);
+    } else if (e.type === 'text') drawMC(ctx, e.text || 'Teks', w2sx(b.x), w2sy(b.y), 40 * (Number(e['text-size']) || 1) * k);
+    else if (e.type === 'item') {
+      const x = w2sx(b.x - b.w / 2), y = w2sy(b.y - b.h / 2);
+      ctx.fillStyle = '#8b6b3d'; ctx.fillRect(x, y, b.w * k, b.h * k);
+      ctx.fillStyle = '#fff'; ctx.font = Math.max(9, b.h * k * 0.18) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(e.item || 'ITEM').slice(0, 14), x + b.w * k / 2, y + b.h * k / 2);
+    } else if (e.type === 'bar') {
+      const x = w2sx(b.x - b.w / 2), y = w2sy(b.y - b.h / 2);
+      ctx.fillStyle = e['bg-color'] || '#333'; ctx.fillRect(x, y, b.w * k, b.h * k);
+      ctx.fillStyle = e.color || '#5f5'; ctx.fillRect(x, y, b.w * k * 0.6, b.h * k);
+    } else if (e.type === 'list') {
+      const rows = Number(e.rows) || 4, rh = Number(e['row-h']) || 80;
+      for (let r = 0; r < rows; r++) {
+        const ry = b.y - (rows - 1) * rh / 2 + r * rh;
+        drawImgOrPlaceholder({ x: b.x, y: ry, w: b.w, h: rh * 0.94 }, imgFor(e, preview && hoverIdx === i && hoverRow === r ? 'hover' : 'n'), '');
+        drawMC(ctx, (e.text || '{item}').replace('{item}', 'Item ' + (r + 1)).replace('{index}', r + 1), w2sx(b.x), w2sy(ry), 40 * (Number(e['text-size']) || 1) * k);
+      }
+    }
+    if (!preview && i === sel) {
+      const x = w2sx(b.x - b.w / 2), y = w2sy(b.y - b.h / 2), w = b.w * k, hh = b.h * k;
+      ctx.setLineDash([6, 4]); ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, hh); ctx.setLineDash([]);
+      ctx.fillStyle = '#4da3ff'; ctx.beginPath(); ctx.arc(x + w, y + hh, 11, 0, 7); ctx.fill();
+    }
+  }
+  if (preview) {
+    const cx = w2sx(curW.x), cy = w2sy(curW.y);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + 22); ctx.lineTo(cx + 6, cy + 17); ctx.lineTo(cx + 15, cy + 17); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  $('#stL').textContent = (preview ? 'Preview · ' : '') + 'zoom ' + view.z.toFixed(1) + 'x · ' + ui.elements.length + ' elemen';
+}
+let hoverRow = -1;
+function hitTest(wx, wy, interactiveOnly) {
+  const list = sortedEls().reverse();
+  for (const { e, i } of list) {
+    const b = elBox(e);
+    if (e.type === 'list') {
+      const rows = Number(e.rows) || 4, rh = Number(e['row-h']) || 80;
+      for (let r = 0; r < rows; r++) {
+        const ry = b.y - (rows - 1) * rh / 2 + r * rh;
+        if (Math.abs(wx - b.x) <= b.w / 2 && Math.abs(wy - ry) <= rh * 0.47) { hoverRow = r; return i; }
+      }
+      continue;
+    }
+    if (interactiveOnly && !(e.type === 'button' || (e.on && (e.on.left || e.on.right || e.on.hover)))) continue;
+    if (Math.abs(wx - b.x) <= b.w / 2 && Math.abs(wy - b.y) <= b.h / 2) { hoverRow = -1; return i; }
+  }
+  hoverRow = -1; return -1;
+}
+
+// ===== interaksi pointer =====
+const ptrs = new Map();
+let drag = null, pinch = null, moved = false, downT = 0;
+const evPos = ev => { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+const sn = v => snap > 0 ? Math.round(v / snap) * snap : Math.round(v);
+cv.addEventListener('pointerdown', ev => {
+  cv.setPointerCapture(ev.pointerId);
+  const p = evPos(ev); ptrs.set(ev.pointerId, p); moved = false; downT = Date.now();
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: view.z, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, vx: view.x, vy: view.y }; drag = null; return; }
+  const wx = s2wx(p.x), wy = s2wy(p.y);
+  if (preview) { curW = { x: wx, y: wy }; hoverIdx = hitTest(wx, wy, true); pressIdx = hoverIdx; draw(); return; }
+  const e = curEl();
+  if (e) {
+    const b = elBox(e), hx = w2sx(b.x + b.w / 2), hy = w2sy(b.y + b.h / 2);
+    if (Math.hypot(p.x - hx, p.y - hy) < 22) { drag = { mode: 'size', sx: wx, sy: wy, w: b.w, h: b.h, x: b.x, y: b.y }; return; }
+  }
+  const i = hitTest(wx, wy, false);
+  if (i >= 0) { sel = i; const b = elBox(ui.elements[i]); drag = { mode: 'move', sx: wx, sy: wy, x: b.x, y: b.y }; renderPanel(); draw(); }
+  else { drag = { mode: 'pan', px: p.x, py: p.y, vx: view.x, vy: view.y }; }
+});
+cv.addEventListener('pointermove', ev => {
+  const p = evPos(ev);
+  if (!ptrs.has(ev.pointerId)) { if (preview) { curW = { x: s2wx(p.x), y: s2wy(p.y) }; hoverIdx = hitTest(curW.x, curW.y, true); draw(); } return; }
+  ptrs.set(ev.pointerId, p);
+  if (pinch && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    const nz = Math.min(6, Math.max(0.5, pinch.z * d / Math.max(1, pinch.d)));
+    const wx = (pinch.cx - pinch.vx) / (base() * pinch.z), wy = (pinch.cy - pinch.vy) / (base() * pinch.z);
+    view.z = nz; view.x = cx - wx * base() * nz; view.y = cy - wy * base() * nz; clampView(); draw(); moved = true; return;
+  }
+  if (Math.hypot(p.x - (ptrs.get(ev.pointerId).x), 0) >= 0) moved = true;
+  if (preview) { curW = { x: s2wx(p.x), y: s2wy(p.y) }; hoverIdx = hitTest(curW.x, curW.y, true); draw(); return; }
+  if (!drag) return;
+  const wx = s2wx(p.x), wy = s2wy(p.y), e = curEl();
+  if (drag.mode === 'pan') { view.x = drag.vx + (p.x - drag.px); view.y = drag.vy + (p.y - drag.py); clampView(); draw(); }
+  else if (drag.mode === 'move' && e) { e.x = sn(drag.x + wx - drag.sx); e.y = sn(drag.y + wy - drag.sy); drag.changed = true; draw(); }
+  else if (drag.mode === 'size' && e) {
+    const dw = wx - drag.sx, dh = wy - drag.sy;
+    e.w = Math.max(10, sn(drag.w + dw)); e.h = Math.max(10, sn(drag.h + dh));
+    e.x = drag.x + (e.w - drag.w) / 2; e.y = drag.y + (e.h - drag.h) / 2; drag.changed = true; draw();
+  }
+});
+function endPtr(ev) {
+  const had = ptrs.delete(ev.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (!had) return;
+  if (preview) {
+    const p = evPos(ev); curW = { x: s2wx(p.x), y: s2wy(p.y) };
+    const i = hitTest(curW.x, curW.y, true);
+    if (i >= 0 && i === pressIdx) { const long = Date.now() - downT > 450; simClick(i, (rightMode || long) ? 'right' : 'left', hoverRow); }
+    pressIdx = -1; draw(); return;
+  }
+  if (drag && drag.changed) { renderPanel(); commit(); }
+  drag = null;
+}
+cv.addEventListener('pointerup', endPtr);
+cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  const p = evPos(ev), wx = s2wx(p.x), wy = s2wy(p.y);
+  view.z = Math.min(6, Math.max(0.5, view.z * (ev.deltaY < 0 ? 1.12 : 0.89)));
+  view.x = p.x - wx * base() * view.z; view.y = p.y - wy * base() * view.z; clampView(); draw();
+}, { passive: false });
+window.addEventListener('resize', resize);
+setInterval(() => { if (preview || ui.elements.some(e => Array.isArray(e.frames) && e.frames.length)) draw(); }, 120);
+
+// ===== definisi logika =====
+const OPS = ['==', '!=', '>', '<', '>=', '<=', 'contains', 'startswith', 'endswith'];
+const ACTIONS = {
+  command: { label: 'Command (sebagai pemain)', f: [['command', 'text', 'tanpa /, mis: spawn']], def: { command: '' } },
+  console: { label: 'Command (console)', f: [['console', 'text', 'mis: give {player} diamond 1']], def: { console: '' } },
+  open: { label: 'Buka UI', f: [['open', 'text', 'nama UI']], def: { open: '' } },
+  close: { label: 'Tutup UI', f: [], def: { close: true } },
+  back: { label: 'Tombol kembali', f: [], def: { back: true } },
+  message: { label: 'Pesan', f: [['message', 'text', '&aHalo {player}']], def: { message: '' } },
+  actionbar: { label: 'Action bar', f: [['actionbar', 'text', 'teks']], def: { actionbar: '' } },
+  sound: { label: 'Sound', f: [['sound', 'text', 'NAMA;volume;pitch']], def: { sound: 'ENTITY_EXPERIENCE_ORB_PICKUP;1;1' } },
+  set: { label: 'Set variabel', f: [['set', 'text', 'nama variabel'], ['value', 'text', 'nilai / rumus, mis {coins}+1'], ['global', 'check', 'Variabel global']], def: { set: '', value: '' } },
+  delay: { label: 'Delay (tick, 20=1 detik)', f: [['delay', 'num', '']], def: { delay: 20 } },
+  loop: { label: 'Ulangi (loop)', f: [['loop', 'num', 'jumlah'], ['every', 'num', 'jeda antar ulangan (tick)']], nest: 'do', def: { loop: 3, do: [] } },
+  page: { label: 'Halaman', f: [['page', 'text', 'next / prev / angka']], def: { page: 'next' } },
+  money: { label: 'Uang (Vault)', f: [['money', 'text', 'positif=beri, negatif=ambil']], def: { money: '10' } },
+  if: { label: 'JIKA ... MAKA', f: [], def: { if: [], then: [], else: [] } }
+};
+const CONDS = {
+  perm: { label: 'Punya permission', f: [['perm', 'text', 'nama.permission']], def: { perm: '' } },
+  money: { label: 'Uang ≥ (Vault)', f: [['money', 'text', 'jumlah']], def: { money: '100' } },
+  placeholder: { label: 'Placeholder', f: [['placeholder', 'text', '%player_level%'], ['op', 'op'], ['value', 'text', 'nilai']], def: { placeholder: '', op: '>=', value: '' } },
+  var: { label: 'Variabel', f: [['var', 'text', 'nama variabel'], ['op', 'op'], ['value', 'text', 'nilai'], ['global', 'check', 'Variabel global']], def: { var: '', op: '==', value: '' } },
+  cooldown: { label: 'Cooldown', f: [['cooldown', 'text', 'detik'], ['key', 'text', 'kunci (opsional)']], def: { cooldown: '5', key: 'default' } },
+  'has-item': { label: 'Punya item', f: [['has-item', 'text', 'DIAMOND:3']], def: { 'has-item': 'DIAMOND:1' } }
+};
+const TYPES = [['image', '＋ Gambar'], ['button', '＋ Tombol'], ['text', '＋ Teks'], ['item', '＋ Item'], ['bar', '＋ Bar'], ['list', '＋ List']];
+const clone = o => JSON.parse(JSON.stringify(o));
+const typeOf = (o, defs) => Object.keys(o).find(k => defs[k]);
+
+// ===== form helper =====
+function fld(label, obj, key, kind, opt) {
+  opt = opt || {};
+  const row = h('div', { class: 'row' });
+  if (label) row.append(h('label', null, label));
+  let inp;
+  const apply = () => {
+    let v;
+    if (kind === 'check') v = inp.checked;
+    else if (kind === 'num') v = inp.value === '' ? '' : Number(inp.value);
+    else v = inp.value;
+    if (kind === 'check' && !v) delete obj[key]; else obj[key] = v;
+  };
+  if (kind === 'check') inp = h('input', { type: 'checkbox', checked: !!obj[key] });
+  else if (kind === 'num') inp = h('input', { type: 'number', step: opt.step || 'any', inputmode: 'decimal', value: obj[key] == null ? '' : obj[key] });
+  else if (kind === 'select') { inp = h('select', null, (opt.options || []).map(o => h('option', { value: o }, o || '(kosong)'))); inp.value = obj[key] || ''; }
+  else if (kind === 'color') inp = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(obj[key] || '') ? obj[key] : '#55ff55' });
+  else inp = h('input', { type: 'text', value: obj[key] == null ? '' : obj[key], placeholder: opt.ph || '', maxlength: 600, autocomplete: 'off', autocapitalize: 'off' });
+  inp.addEventListener('input', () => { apply(); draw(); markDirty(); });
+  inp.addEventListener('change', () => { apply(); commit(); if (opt.rerender) renderPanel(); });
+  row.append(inp);
+  if (opt.after) row.append(opt.after);
+  return row;
+}
+const pngOpts = () => [''].concat(pngs.map(p => p.name));
+function imgField(label, obj, key) {
+  const up = h('button', { class: 'btn', type: 'button', on: { click: () => pickUpload(name => { obj[key] = name; commit(); renderPanel(); }) } }, '⬆ Upload');
+  return fld(label, obj, key, 'select', { options: pngOpts(), after: up, rerender: true });
+}
+
+// ===== upload png =====
+function pickUpload(done) {
+  const inp = h('input', { type: 'file', accept: 'image/png' });
+  inp.addEventListener('change', () => {
+    const f = inp.files[0]; if (!f) return;
+    if (f.type !== 'image/png') { toast('Hanya file PNG', true); return; }
+    let nm = prompt('Nama texture (a-z, 0-9, _):', f.name.replace(/\.png$/i, '').toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 40));
+    if (!nm) return;
+    nm = nm.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 40);
+    const rd = new FileReader();
+    rd.onload = async () => {
+      const { r, j } = await api('/api/png', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm, data: rd.result }) });
+      if (!r.ok || !j.ok) { toast('Upload gagal: ' + (j && j.error), true); return; }
+      const ex = pngs.findIndex(p => p.name === j.name);
+      if (ex >= 0) pngs[ex] = { name: j.name, w: j.w, h: j.h }; else pngs.push({ name: j.name, w: j.w, h: j.h });
+      delete imgCache[j.name]; loadImg(j.name);
+      toast('Upload: ' + j.name + ' (' + j.w + '×' + j.h + ')');
+      done(j.name);
+    };
+    rd.readAsDataURL(f);
+  });
+  inp.click();
+}
+
+// ===== tab & panel =====
+const TABS = [['elems', 'Elemen'], ['props', 'Properti'], ['logic', 'Logika'], ['ui', 'UI']];
+function setTab(t) { tab = t; renderPanel(); }
+function renderTabs() {
+  const box = $('#tabs'); box.replaceChildren();
+  TABS.forEach(([k, l]) => box.append(h('button', { class: 'btn' + (tab === k ? ' on' : ''), on: { click: () => setTab(k) } }, l)));
+}
+function renderAll() { renderTabs(); renderPanel(); renderUiSel(); updTools(); draw(); }
+function renderPanel() {
+  renderTabs();
+  const b = $('#body'); b.replaceChildren();
+  if (tab === 'elems') panelElems(b);
+  else if (tab === 'props') panelProps(b);
+  else if (tab === 'logic') panelLogic(b);
+  else panelUi(b);
+}
+function newId(type) { let n = 1; const ids = new Set(ui.elements.map(e => e.id)); while (ids.has(type + n)) n++; return type + n; }
+function addEl(type) {
+  const first = pngs[0] ? pngs[0].name : '';
+  const e = { id: newId(type), type, x: 800, y: 450, z: ui.elements.length, on: {} };
+  if (type === 'image') Object.assign(e, { image: first, w: 400, h: 225 });
+  if (type === 'button') Object.assign(e, { image: first, hover: '', click: '', text: '&fTombol', 'text-size': 1.4, w: 400, h: 120, on: { left: [] } });
+  if (type === 'text') Object.assign(e, { text: '&fTeks', 'text-size': 1.5 });
+  if (type === 'item') Object.assign(e, { item: 'DIAMOND', amount: '1', w: 100, h: 100 });
+  if (type === 'bar') Object.assign(e, { value: '50', max: '100', color: '#55ff55', 'bg-color': '#333333', w: 400, h: 30 });
+  if (type === 'list') Object.assign(e, { source: 'players', rows: 4, 'row-h': 80, image: first, text: '&f{item}', 'text-size': 1.3, w: 400, h: 320, on: { left: [] } });
+  ui.elements.push(e); sel = ui.elements.length - 1; commit(); setTab('props');
+}
+function renumber() { ui.elements.forEach((e, i) => { e.z = i; }); }
+function moveEl(i, d) {
+  const j = i + d; if (j < 0 || j >= ui.elements.length) return;
+  const t = ui.elements[i]; ui.elements[i] = ui.elements[j]; ui.elements[j] = t; renumber();
+  if (sel === i) sel = j; else if (sel === j) sel = i; commit(); renderPanel();
+}
+function panelElems(b) {
+  b.append(h('div', { class: 'add-grid' }, TYPES.map(([t, l]) => h('button', { class: 'btn', on: { click: () => addEl(t) } }, l))));
+  const box = h('div', { class: 'elist' });
+  ui.elements.forEach((e, i) => {
+    box.append(h('div', { class: 'item' + (i === sel ? ' sel' : '') },
+      h('div', { class: 'nm', on: { click: () => { sel = i; draw(); renderPanel(); } } }, '[' + e.type + '] ' + e.id),
+      h('button', { class: 'btn', on: { click: () => moveEl(i, -1) } }, '▲'),
+      h('button', { class: 'btn', on: { click: () => moveEl(i, 1) } }, '▼'),
+      h('button', { class: 'btn', title: 'Duplikat', on: { click: () => { const c = clone(e); c.id = newId(e.type); c.x += 20; c.y += 20; ui.elements.push(c); renumber(); sel = ui.elements.length - 1; commit(); renderPanel(); } } }, '⧉'),
+      h('button', { class: 'btn bad', on: { click: () => { ui.elements.splice(i, 1); renumber(); sel = -1; commit(); renderPanel(); } } }, '✕')));
+  });
+  if (!ui.elements.length) box.append(h('div', { class: 'hint' }, 'Belum ada elemen. Tap tombol di atas untuk menambah.'));
+  b.append(box);
+}
+function nudge(e, k, d) { e[k] = (Number(e[k]) || 0) + d; commit(); renderPanel(); }
+function panelProps(b) {
+  const e = curEl();
+  if (!e) { b.append(h('div', { class: 'hint' }, 'Pilih elemen di kanvas atau tab Elemen.')); return; }
+  b.append(h('div', { class: 'sec' }, e.type + ' · ' + e.id));
+  b.append(fld('ID', e, 'id', 'text', { rerender: true }));
+  b.append(h('div', { class: 'grid2' }, fld('X (tengah)', e, 'x', 'num'), fld('Y (tengah)', e, 'y', 'num')));
+  if (e.type !== 'text') b.append(h('div', { class: 'grid2' }, fld('Lebar', e, 'w', 'num'), fld('Tinggi', e, 'h', 'num')));
+  b.append(h('div', { class: 'chips' },
+    [['X−10', 'x', -10], ['X+10', 'x', 10], ['Y−10', 'y', -10], ['Y+10', 'y', 10]].map(([l, k, d]) => h('button', { class: 'btn', on: { click: () => nudge(e, k, d) } }, l)),
+    h('button', { class: 'btn', on: { click: () => { e.x = 800; commit(); renderPanel(); } } }, 'Tengah X'),
+    h('button', { class: 'btn', on: { click: () => { e.y = 450; commit(); renderPanel(); } } }, 'Tengah Y')));
+  if (e.type === 'image' || e.type === 'button' || e.type === 'list') {
+    b.append(imgField('Gambar (normal)', e, 'image'));
+    const pi = pngInfo(e.image);
+    if (pi && e.type !== 'list') b.append(h('button', { class: 'btn', on: { click: () => { const s = Math.min(1, 800 / pi.w); e.w = Math.round(pi.w * s); e.h = Math.round(pi.h * s); commit(); renderPanel(); } } }, 'Samakan ukuran asli (' + pi.w + '×' + pi.h + ')'));
+  }
+  if (e.type === 'button' || e.type === 'list') { b.append(imgField('Gambar hover', e, 'hover')); b.append(imgField('Gambar klik', e, 'click')); }
+  if (e.type === 'image' || e.type === 'button') {
+    const fr = Array.isArray(e.frames) ? e.frames : [];
+    b.append(h('div', { class: 'row' }, h('label', null, 'Animasi frame (pilih beberapa PNG, urut)'),
+      h('select', { multiple: true, style: 'flex:1;min-height:110px', on: { change: ev => { e.frames = [...ev.target.selectedOptions].map(o => o.value); if (!e.frames.length) delete e.frames; commit(); } } },
+        pngs.map(p => h('option', { value: p.name, selected: fr.includes(p.name) }, p.name)))));
+    if (fr.length) b.append(fld('Tick per frame', e, 'frame-ticks', 'num'));
+  }
+  if (e.type === 'button' || e.type === 'text' || e.type === 'list') {
+    b.append(fld('Teks (&a warna, {var}, %papi%)', e, 'text', 'text'));
+    b.append(fld('Ukuran teks', e, 'text-size', 'num'));
+  }
+  if (e.type === 'button') b.append(fld('Label Bedrock (opsional)', e, 'label', 'text'));
+  if (e.type === 'item') { b.append(fld('Material', e, 'item', 'text', { ph: 'DIAMOND' })); b.append(fld('Jumlah', e, 'amount', 'text')); }
+  if (e.type === 'bar') {
+    b.append(fld('Nilai (angka / {var} / %papi%)', e, 'value', 'text')); b.append(fld('Maksimum', e, 'max', 'text'));
+    b.append(h('div', { class: 'grid2' }, fld('Warna isi', e, 'color', 'color'), fld('Warna latar', e, 'bg-color', 'color')));
+  }
+  if (e.type === 'list') {
+    b.append(fld('Sumber data', e, 'source', 'select', { options: ['static', 'players', 'worlds', 'var:namavariabel'], rerender: true }));
+    if ((e.source || 'static') === 'static') b.append(h('div', { class: 'row' }, h('label', null, 'Isi list (satu per baris)'),
+      h('textarea', { rows: 4, on: { input: ev => { e.items = ev.target.value.split('\n').map(s => s.trim()).filter(Boolean); draw(); markDirty(); }, change: () => commit() } }, (e.items || []).join('\n'))));
+    b.append(h('div', { class: 'grid2' }, fld('Baris per halaman', e, 'rows', 'num'), fld('Tinggi baris', e, 'row-h', 'num')));
+    b.append(h('div', { class: 'hint' }, 'Di logika baris tersedia {item} dan {index}. Pakai aksi "Halaman" untuk next/prev.'));
+  }
+  b.append(h('div', { class: 'hint' }, 'Tips: aksi klik diatur di tab Logika.'));
+}
+
+// ===== panel logika =====
+function addRow(defs, onAdd, label) {
+  const s = h('select', { style: 'flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px' },
+    Object.keys(defs).map(k => h('option', { value: k }, defs[k].label)));
+  return h('div', { class: 'row' }, s, h('button', { class: 'btn pri', on: { click: () => { onAdd(clone(defs[s.value].def)); } } }, label));
+}
+function mvList(list, i, d) { const j = i + d; if (j < 0 || j >= list.length) return; const t = list[i]; list[i] = list[j]; list[j] = t; commit(); renderPanel(); }
+function fieldsOf(card, obj, defs) {
+  defs.f.forEach(([k, kind, ph]) => {
+    if (kind === 'check') card.append(fld(ph, obj, k, 'check'));
+    else if (kind === 'op') card.append(fld('', obj, k, 'select', { options: OPS }));
+    else card.append(fld('', obj, k, kind, { ph }));
+  });
+}
+function condCard(list, i) {
+  const c = list[i], t = typeOf(c, CONDS) || 'perm';
+  const sl = h('select', null, Object.keys(CONDS).map(k => h('option', { value: k }, CONDS[k].label))); sl.value = t;
+  sl.addEventListener('change', () => { list[i] = clone(CONDS[sl.value].def); commit(); renderPanel(); });
+  const card = h('div', { class: 'card' }, h('div', { class: 'hd' }, sl,
+    h('button', { class: 'btn bad', on: { click: () => { list.splice(i, 1); commit(); renderPanel(); } } }, '✕')));
+  fieldsOf(card, c, CONDS[t]);
+  card.append(fld('Kebalikan (NOT)', c, 'not', 'check'));
+  return card;
+}
+function actionCard(list, i) {
+  const a = list[i], t = typeOf(a, ACTIONS) || 'message', def = ACTIONS[t];
+  const sl = h('select', null, Object.keys(ACTIONS).map(k => h('option', { value: k }, ACTIONS[k].label))); sl.value = t;
+  sl.addEventListener('change', () => { list[i] = clone(ACTIONS[sl.value].def); commit(); renderPanel(); });
+  const card = h('div', { class: 'card' + (t === 'if' ? ' if' : '') }, h('div', { class: 'hd' }, sl,
+    h('button', { class: 'btn', on: { click: () => mvList(list, i, -1) } }, '▲'),
+    h('button', { class: 'btn', on: { click: () => mvList(list, i, 1) } }, '▼'),
+    h('button', { class: 'btn bad', on: { click: () => { list.splice(i, 1); commit(); renderPanel(); } } }, '✕')));
+  fieldsOf(card, a, def);
+  if (t === 'if') {
+    if (!Array.isArray(a.if)) a.if = []; if (!Array.isArray(a.then)) a.then = []; if (!Array.isArray(a.else)) a.else = [];
+    card.append(h('div', { class: 'sec' }, 'Jika (semua kondisi harus benar)'));
+    a.if.forEach((c, ci) => card.append(condCard(a.if, ci)));
+    card.append(addRow(CONDS, d => { a.if.push(d); commit(); renderPanel(); }, '+ Kondisi'));
+    card.append(h('div', { class: 'sec' }, 'Maka'));
+    card.append(h('div', { class: 'nest' }, actionList(a.then)));
+    card.append(h('div', { class: 'sec' }, 'Jika tidak (else)'));
+    card.append(h('div', { class: 'nest' }, actionList(a.else)));
+  }
+  if (def.nest) {
+    if (!Array.isArray(a[def.nest])) a[def.nest] = [];
+    card.append(h('div', { class: 'sec' }, 'Lakukan'));
+    card.append(h('div', { class: 'nest' }, actionList(a[def.nest])));
+    card.append(h('div', { class: 'hint' }, 'Di dalam loop tersedia {i} (1,2,3...).'));
+  }
+  return card;
+}
+function actionList(list) {
+  const box = h('div');
+  list.forEach((a, i) => box.append(actionCard(list, i)));
+  box.append(addRow(ACTIONS, d => { list.push(d); commit(); renderPanel(); }, '+ Aksi'));
+  return box;
+}
+function panelLogic(b) {
+  const target = sel >= 0 ? ui.elements[sel] : ui;
+  const trigs = sel >= 0 ? ['left', 'right', 'hover'] : ['open', 'close'];
+  const names = { left: 'Klik kiri', right: 'Klik kanan', hover: 'Hover', open: 'Saat dibuka', close: 'Saat ditutup' };
+  if (!trigs.includes(trig)) trig = trigs[0];
+  b.append(h('div', { class: 'sec' }, sel >= 0 ? 'Logika: ' + target.id : 'Logika UI (event buka/tutup)'));
+  if (sel >= 0) b.append(h('button', { class: 'btn', on: { click: () => { sel = -1; draw(); renderPanel(); } } }, 'Beralih ke logika UI (buka/tutup)'));
+  else b.append(h('div', { class: 'hint' }, 'Pilih elemen di kanvas untuk mengatur klik/hover.'));
+  b.append(h('div', { class: 'chips' }, trigs.map(t => h('button', { class: 'btn' + (trig === t ? ' on' : ''), on: { click: () => { trig = t; renderPanel(); } } }, names[t]))));
+  if (!target.on || typeof target.on !== 'object') target.on = {};
+  if (!Array.isArray(target.on[trig])) target.on[trig] = [];
+  b.append(h('div', { class: 'hint' }, 'Placeholder: {player} {ui} {page} {pages} {namavariabel} %papi%. Rumus angka: {coins}+1'));
+  b.append(actionList(target.on[trig]));
+}
+
+// ===== panel UI =====
+let lastIssues = [];
+function panelUi(b) {
+  b.append(fld('Nama file UI (a-z 0-9 _ -)', ui, 'name', 'text', { rerender: true }));
+  b.append(fld('Judul', ui, 'title', 'text'));
+  b.append(h('div', { class: 'sec' }, 'Bedrock (Floodgate)'));
+  b.append(fld('Tipe form', ui.bedrock, 'type', 'select', { options: ['simple', 'custom'] }));
+  b.append(fld('Judul form', ui.bedrock, 'title', 'text'));
+  b.append(fld('Teks atas form (opsional)', ui.bedrock, 'content', 'text'));
+  b.append(h('button', { class: 'btn pri', style: 'width:100%;margin:10px 0', on: { click: publish } }, 'Publish ke server'));
+  if (uiList.includes(ui.name)) b.append(h('button', { class: 'btn bad', style: 'width:100%', on: { click: delUi } }, 'Hapus UI ini dari server'));
+  if (lastIssues.length) {
+    b.append(h('div', { class: 'sec' }, 'Hasil validasi'));
+    lastIssues.forEach(i => b.append(h('div', { class: 'issue ' + (i.error ? 'e' : 'w') }, (i.error ? 'ERROR' : 'WARN') + ' baris ' + i.line + ': ' + i.msg)));
+  }
+  b.append(h('div', { class: 'sec' }, 'Texture PNG (' + pngs.length + ')'));
+  b.append(h('button', { class: 'btn', style: 'width:100%;margin-bottom:8px', on: { click: () => pickUpload(() => renderPanel()) } }, '⬆ Upload PNG dari galeri'));
+  const th = h('div', { class: 'thumbs' });
+  pngs.forEach(p => { const im = imgCache[p.name]; th.append(h('div', { class: 't' }, im ? h('img', { src: im.src, alt: p.name }) : h('div', { style: 'height:50px' }), p.name + ' ' + p.w + '×' + p.h)); });
+  b.append(th);
+  b.append(h('div', { class: 'hint' }, 'Vault: ' + (caps.vault ? 'aktif' : 'tidak ada') + ' · PlaceholderAPI: ' + (caps.papi ? 'aktif' : 'tidak ada') + ' · Floodgate: ' + (caps.floodgate ? 'aktif' : 'tidak ada')));
+}
+
+// ===== simulasi preview =====
+const simLines = [];
+function simLog(s) { simLines.push(s); if (simLines.length > 60) simLines.shift(); const l = $('#simlog'); if (l) { l.textContent = simLines.join('\n'); l.scrollTop = l.scrollHeight; } }
+function parseNum(s) {
+  let p = 0; s = String(s);
+  const ws = () => { while (s[p] === ' ') p++; };
+  const fac = () => { ws(); if (s[p] === '-') { p++; return -fac(); } if (s[p] === '+') { p++; return fac(); } if (s[p] === '(') { p++; const v = ex(); ws(); if (s[p] !== ')') throw 0; p++; return v; } const m = /^\d+(\.\d+)?/.exec(s.slice(p)); if (!m) throw 0; p += m[0].length; return parseFloat(m[0]); };
+  const tm = () => { let v = fac(); for (;;) { ws(); const c = s[p]; if (c === '*') { p++; v *= fac(); } else if (c === '/') { p++; const d = fac(); if (!d) throw 0; v /= d; } else if (c === '%') { p++; const d = fac(); if (!d) throw 0; v %= d; } else return v; } };
+  const ex = () => { let v = tm(); for (;;) { ws(); const c = s[p]; if (c === '+') { p++; v += tm(); } else if (c === '-') { p++; v -= tm(); } else return v; } };
+  try { const v = ex(); ws(); return p === s.length && isFinite(v) ? v : null; } catch (e) { return null; }
+}
+function simExpand(s, loc) { return String(s == null ? '' : s).replace(/\{([A-Za-z0-9_:\-]{1,40})\}/g, (m, k) => (loc && k in loc) ? loc[k] : k === 'player' ? 'Pemain' : k === 'ui' ? ui.name : k === 'page' ? '1' : k === 'pages' ? '1' : (sim.vars[k] != null ? sim.vars[k] : '')); }
+function simEval(s) { const n = parseNum(s); return n == null ? s : String(Math.round(n * 10000) / 10000); }
+function simCompare(l, op, r) {
+  l = simEval(l); r = simEval(r); const ln = parseNum(l), rn = parseNum(r);
+  const L = String(l).toLowerCase(), R = String(r).toLowerCase();
+  if (op === 'contains') return L.includes(R); if (op === 'startswith') return L.startsWith(R); if (op === 'endswith') return L.endsWith(R);
+  const c = ln != null && rn != null ? ln - rn : (L < R ? -1 : L > R ? 1 : 0);
+  return { '==': c === 0, '!=': c !== 0, '>': c > 0, '<': c < 0, '>=': c >= 0, '<=': c <= 0 }[op || '=='] || false;
+}
+const sim = { vars: {} };
+function simCondOk(c, loc) {
+  const t = typeOf(c, CONDS); let r;
+  if (t === 'var') r = simCompare(sim.vars[c.var] || '', c.op, simExpand(c.value, loc));
+  else if (t === 'placeholder') r = simCompare(simExpand(c.placeholder, loc), c.op, simExpand(c.value, loc));
+  else { r = simCond; simLog('? kondisi ' + t + ' dianggap ' + (simCond ? 'YA' : 'TIDAK')); }
+  return c.not ? !r : r;
+}
+function simRun(list, loc, depth) {
+  depth = depth || 0; if (depth > 8) return;
+  (list || []).forEach(a => {
+    const t = typeOf(a, ACTIONS); if (!t) return;
+    if (t === 'if') {
+      const ok = (a.if || []).every(c => simCondOk(c, loc));
+      simLog('⎇ jika → ' + (ok ? 'MAKA' : 'JIKA TIDAK')); simRun(ok ? a.then : a.else, loc, depth + 1);
+    } else if (t === 'loop') { const n = Math.min(20, Number(a.loop) || 0); for (let i = 1; i <= n; i++) simRun(a.do, Object.assign({}, loc, { i: String(i) }), depth + 1); }
+    else if (t === 'set') { sim.vars[a.set] = simEval(simExpand(a.value, loc)); simLog('= ' + a.set + ' = ' + sim.vars[a.set]); }
+    else if (t === 'delay') simLog('⏱ delay ' + a.delay + ' tick (dilewati di preview)');
+    else if (t === 'close' || t === 'back') simLog('✖ ' + t);
+    else if (t === 'page') simLog('📄 halaman ' + a.page);
+    else simLog({ command: '⌨ /', console: '🖥 console: ', open: '↗ buka UI: ', message: '💬 ', actionbar: '📢 ', sound: '🔊 ', money: '💰 ' }[t] + simExpand(a[t], loc));
+  });
+}
+function simClick(i, btn, row) {
+  const e = ui.elements[i], loc = e.type === 'list' ? { item: 'Item ' + ((row || 0) + 1), index: String((row || 0) + 1) } : {};
+  simLog('— ' + (btn === 'left' ? 'klik kiri' : 'klik kanan') + ' pada ' + e.id);
+  simRun((e.on || {})[btn] || [], loc);
+}
+function setPreview(on) {
+  preview = on; $('#bPrev').textContent = on ? '■ Edit' : '▶ Preview'; $('#bPrev').classList.toggle('on', on);
+  $('#bMode').style.display = on ? '' : 'none'; hoverIdx = pressIdx = -1;
+  if (on) { simLines.length = 0; sim.vars = {}; simLog('Preview: tap = klik kiri, tahan = klik kanan (atau tombol Klik).'); simRun(ui.on.open, {}); }
+  renderPanel(); draw();
+}
+const _rp = renderPanel;
+renderPanel = function () {
+  _rp();
+  if (preview) {
+    const b = $('#body');
+    b.prepend(h('div', null,
+      h('div', { class: 'row' }, h('label', null, 'Simulasi kondisi lain (perm/uang/cooldown/item)'),
+        h('button', { class: 'btn' + (simCond ? ' on' : ''), on: { click: () => { simCond = !simCond; renderPanel(); } } }, simCond ? 'Dianggap YA' : 'Dianggap TIDAK')),
+      h('pre', { class: 'log', id: 'simlog' }, simLines.join('\n'))));
+  }
+};
+
+// ===== publish / load / hapus =====
+function pruned() {
+  const o = clone(ui);
+  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+  const cleanOn = on => { for (const k of Object.keys(on || {})) if (!Array.isArray(on[k]) || !on[k].length) delete on[k]; };
+  cleanOn(o.on); if (!Object.keys(o.on).length) delete o.on;
+  for (const k of Object.keys(o.bedrock || {})) if (o.bedrock[k] === '') delete o.bedrock[k];
+  if (!Object.keys(o.bedrock || {}).length) delete o.bedrock;
+  o.elements.forEach(e => {
+    for (const k of Object.keys(e)) if (e[k] === '' || e[k] == null) delete e[k];
+    NUMK.forEach(k => { if (k in e) e[k] = num(e[k]); });
+    e.x = num(e.x); e.y = num(e.y);
+    if (Array.isArray(e.frames) && !e.frames.length) delete e.frames;
+    if (Array.isArray(e.items) && !e.items.length) delete e.items;
+    if (e.on) { cleanOn(e.on); if (!Object.keys(e.on).length) delete e.on; }
+    if (e.type === 'bar' || e.type === 'list') { e.value = e.value == null ? undefined : String(e.value); }
+    if (e.amount != null) e.amount = String(e.amount);
+    if (e.max != null) e.max = String(e.max);
+  });
+  return o;
+}
+async function publish() {
+  if (!/^[a-z0-9_\-]{1,32}$/.test(ui.name)) { toast('Nama UI harus a-z 0-9 _ - (maks 32)', true); setTab('ui'); return; }
+  const { r, j } = await api('/api/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: ui.name, ui: pruned() }) });
+  lastIssues = (j && j.issues) || [];
+  if (!r.ok || !j || !j.ok) { toast('Publish gagal: ' + ((j && j.error) || r.status), true); setTab('ui'); return; }
+  dirty = false; toast('Publish berhasil ✔' + (lastIssues.length ? ' (ada peringatan)' : ''));
+  $('#stR').textContent = 'terpublish';
+  await refreshState(); renderUiSel(); if (tab === 'ui') renderPanel();
+}
+async function delUi() {
+  if (!confirm('Hapus UI "' + ui.name + '" dari server?')) return;
+  const { r, j } = await api('/api/ui/' + encodeURIComponent(ui.name), { method: 'DELETE' });
+  if (!r.ok || !j.ok) { toast('Gagal hapus: ' + (j && j.error), true); return; }
+  toast('Terhapus'); await refreshState(); await loadUi(uiList[0] || null);
+}
+async function refreshState() {
+  const { r, j } = await api('/api/state');
+  if (!r.ok) throw new Error(j && j.error || r.status);
+  uiList = j.uis || []; pngs = j.pngs || []; caps = j;
+  pngs.forEach(p => loadImg(p.name));
+}
+function renderUiSel() {
+  const s = $('#uiSel'); s.replaceChildren();
+  const names = uiList.slice(); if (!names.includes(ui.name)) names.unshift(ui.name);
+  names.forEach(n => s.append(h('option', { value: n }, n + (uiList.includes(n) ? '' : ' (baru)'))));
+  s.value = ui.name;
+}
+async function loadUi(name) {
+  if (name == null) { ui = blankUi('baru'); }
+  else {
+    const { r, j } = await api('/api/ui/' + encodeURIComponent(name));
+    if (!r.ok || !j.ok) { toast('Gagal memuat: ' + (j && j.error), true); return; }
+    ui = normalize(j.ui); ui.name = name;
+    const draft = lsGet('rakui:draft:' + name);
+    if (draft && draft !== JSON.stringify(ui)) {
+      try { if (confirm('Ada draft yang belum dipublish untuk "' + name + '". Pulihkan draft?')) ui = normalize(JSON.parse(draft)); } catch (e) { /* abaikan */ }
+    }
+  }
+  sel = -1; hist = [JSON.stringify(ui)]; hi = 0; dirty = false; lastIssues = [];
+  [].concat(...ui.elements.map(e => [e.image, e.hover, e.click].concat(e.frames || []))).forEach(n => n && loadImg(n));
+  fitView(); renderAll();
+}
+
+// ===== wiring =====
+$('#uiSel').addEventListener('change', e => {
+  const n = e.target.value;
+  if (uiList.includes(n)) loadUi(n); else renderUiSel();
+});
+$('#bNew').addEventListener('click', () => {
+  const n = (prompt('Nama UI baru (a-z 0-9 _ -):', 'menu') || '').toLowerCase().replace(/[^a-z0-9_\-]/g, '').slice(0, 32);
+  if (!n) return;
+  if (uiList.includes(n)) { loadUi(n); return; }
+  ui = blankUi(n); sel = -1; hist = [JSON.stringify(ui)]; hi = 0; renderAll(); setTab('elems');
+});
+$('#bUndo').addEventListener('click', undo);
+$('#bRedo').addEventListener('click', redo);
+$('#bPrev').addEventListener('click', () => setPreview(!preview));
+$('#bPub').addEventListener('click', publish);
+$('#bFit').addEventListener('click', fitView);
+$('#bMode').addEventListener('click', () => { rightMode = !rightMode; $('#bMode').textContent = 'Klik: ' + (rightMode ? 'Kanan' : 'Kiri'); });
+$('#bSnap').addEventListener('click', () => { snap = snap === 5 ? 10 : snap === 10 ? 0 : 5; toast(snap ? 'Snap grid ' + snap + ' px' : 'Snap mati'); });
+$('#bTheme').addEventListener('click', () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark'; lsSet('rakui:theme', r.dataset.theme);
+});
+(function initTheme() { const t = lsGet('rakui:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; })();
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); redo(); }
+});
+(async function init() {
+  if (!TOKEN) { $('#body').textContent = 'Token tidak ada. Buka link dari perintah /ri editor di game.'; return; }
+  resize();
+  try { await refreshState(); } catch (e) { toast('Gagal terhubung: ' + e.message, true); $('#body').textContent = 'Token salah/kedaluwarsa. Jalankan /ri editor lagi.'; return; }
+  await loadUi(uiList.includes('demo') ? 'demo' : (uiList[0] || null));
+  setTab('elems'); resize();
+})();
+</script>
+</body>
+</html>
